@@ -1,11 +1,11 @@
-import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 
 const reason = "已核验客户、合成交易与关联账户，记录当前已知事实并保留不确定性以供独立复核。";
 function gate() { let release!: () => void; const promise = new Promise<void>(resolve => { release = resolve; }); return { promise, release }; }
 
 async function login(page: Page, user = "analyst") {
-  await page.goto("/");
+  await page.context().addInitScript(() => localStorage.setItem("riskcase:locale", "zh"));
+  await page.goto("/queue");
   await page.getByLabel("工作邮箱").fill(`${user}@riskcase.local`);
   await page.getByLabel("密码", { exact: true }).fill(user === "supervisor" ? "RiskSupervisor!2026" : user === "senior" ? "RiskSenior!2026" : user === "auditor" ? "RiskAuditor!2026" : "RiskAnalyst!2026");
   await page.getByRole("button", { name: "安全登录" }).click();
@@ -56,26 +56,26 @@ test("review return requires a reason, records the audit feedback, and requires 
   await supervisor.getByRole("button", { name: "退回调查", exact: true }).click();
   const dialog = supervisor.getByRole("dialog"); await expect(dialog.getByRole("button", { name: "确认退回并记录" })).toBeDisabled();
   await dialog.getByLabel("退回原因").fill("需要补充"); await expect(dialog.getByText(/当前 4 个字符/)).toBeVisible();
-  await dialog.screenshot({ path: fileURLToPath(new URL("../../manual/figures/riskcase-return-validation.png", import.meta.url)) });
+  await dialog.screenshot({ path: test.info().outputPath("riskcase-return-validation.png") });
   await dialog.getByRole("button", { name: "取消", exact: true }).click();
   expect((await (await page.request.get(`/api/cases/${c.id}`)).json()).status).toBe("reviewing");
   await supervisor.getByRole("button", { name: "退回调查", exact: true }).click();
   await dialog.getByLabel("退回原因").fill(`  ${feedback}  `);
-  await dialog.screenshot({ path: fileURLToPath(new URL("../../manual/figures/riskcase-return-dialog.png", import.meta.url)) });
+  await dialog.screenshot({ path: test.info().outputPath("riskcase-return-dialog.png") });
   await dialog.getByRole("button", { name: "确认退回并记录" }).click(); await expect(dialog).not.toBeVisible();
   await supervisor.getByRole("tab", { name: "审计记录" }).click(); await expect(supervisor.getByTestId("return-audit-reason")).toHaveText(feedback);
-  await supervisor.getByRole("tabpanel", { name: "审计记录" }).screenshot({ path: fileURLToPath(new URL("../../manual/figures/riskcase-return-audit.png", import.meta.url)) });
+  await supervisor.getByRole("tabpanel", { name: "审计记录" }).screenshot({ path: test.info().outputPath("riskcase-return-audit.png") });
   await page.goto(`/cases/${c.id}`); await expect(page.getByLabel("调查笔记")).toBeVisible();
   await expect(page.getByRole("button", { name: "提交独立复核" })).not.toBeVisible();
   const returned = await (await page.request.get(`/api/cases/${c.id}`)).json(); expect(returned.currentAssessmentId).toBeNull();
   const csrf = await (await page.request.get("/api/security/antiforgery")).json();
   const premature = await page.request.post(`/api/cases/${c.id}/review`, { headers: { "X-CSRF-TOKEN": csrf.requestToken, "If-Match": `"${returned.version}"`, "Idempotency-Key": crypto.randomUUID() } });
   expect(premature.status()).toBe(409);
-  await page.screenshot({ path: fileURLToPath(new URL("../../manual/figures/riskcase-returned-investigation.png", import.meta.url)), fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("riskcase-returned-investigation.png"), fullPage: true });
   await page.getByLabel("评估依据").fill(reason + "已补充受益所有人资料与交易频率核验结论。"); await page.getByRole("button", { name: "保存风险评估" }).click();
   await expect(page.getByRole("button", { name: "提交独立复核" })).toBeEnabled(); await page.getByRole("button", { name: "提交独立复核" }).click();
   await expect(page.getByText("待复核").first()).toBeVisible(); await page.getByRole("tab", { name: "评估历史" }).click();
-  await page.getByRole("tabpanel", { name: "评估历史" }).screenshot({ path: fileURLToPath(new URL("../../manual/figures/riskcase-resubmitted-assessments.png", import.meta.url)) });
+  await page.getByRole("tabpanel", { name: "评估历史" }).screenshot({ path: test.info().outputPath("riskcase-resubmitted-assessments.png") });
   const current = await (await page.request.get(`/api/cases/${c.id}`)).json(); expect(current.assessments).toHaveLength(2); expect(current.auditHistory.filter((a: any) => a.operation === "InvestigationResumed")).toHaveLength(1);
   await context.close();
 });
@@ -193,9 +193,9 @@ test("review screens freeze investigation forms and expose the exact historical 
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } }); const supervisor = await context.newPage();
   await login(supervisor, "supervisor"); await supervisor.goto(`/cases/${c.id}`); await supervisor.getByRole("tab", { name: "评估历史" }).click();
   await expect(supervisor.getByText("本次复核依据")).toBeVisible();
-  await supervisor.screenshot({ path: fileURLToPath(new URL("../../manual/figures/riskcase-assessment-review.png", import.meta.url)), fullPage: true });
+  await supervisor.screenshot({ path: test.info().outputPath("riskcase-assessment-review.png"), fullPage: true });
   await supervisor.setViewportSize({ width: 1280, height: 900 });
-  await supervisor.getByRole("tabpanel", { name: "评估历史" }).screenshot({ path: fileURLToPath(new URL("../../manual/figures/riskcase-assessment-history-detail.png", import.meta.url)) });
+  await supervisor.getByRole("tabpanel", { name: "评估历史" }).screenshot({ path: test.info().outputPath("riskcase-assessment-history-detail.png") });
   await expect(supervisor.getByRole("button", { name: "提交处置决定" })).toBeVisible(); await expect(supervisor.getByRole("button", { name: "重新分配" })).not.toBeVisible();
   await context.close();
 });
@@ -217,7 +217,7 @@ test("account switching keeps drafts owned by their original identity", async ({
   await page.getByRole("button", { name: "退出登录" }).click();
   await page.getByLabel("工作邮箱").fill("supervisor@riskcase.local"); await page.getByLabel("密码", { exact: true }).fill("RiskSupervisor!2026");
   await page.getByRole("button", { name: "安全登录" }).click();
-  await expect(page.getByRole("banner").getByText("supervisor@riskcase.local")).toBeVisible();
+  await expect(page.locator('[data-sidebar="footer"]').getByText("supervisor@riskcase.local")).toBeVisible();
   const session = await (await page.request.get("/api/session")).json();
   const latest = await (await page.request.get(`/api/cases/${c.id}`)).json();
   await change(page, latest, "assignment", { analystId: session.id });
@@ -233,7 +233,7 @@ test("repeated account handoffs keep the observed session query connected withou
     await page.getByRole("button",{name:"退出登录"}).click();
     await page.getByLabel("工作邮箱").fill(`${user}@riskcase.local`);await page.getByLabel("密码",{exact:true}).fill(user==="supervisor"?"RiskSupervisor!2026":"RiskAnalyst!2026");
     await page.getByRole("button",{name:"安全登录"}).click();
-    await expect(page.getByRole("banner").getByText(`${user}@riskcase.local`)).toBeVisible();
+    await expect(page.locator('[data-sidebar="footer"]').getByText(`${user}@riskcase.local`)).toBeVisible();
     expect((await(await page.request.get("/api/session")).json()).email).toBe(`${user}@riskcase.local`);
   }
 });

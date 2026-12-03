@@ -33,7 +33,7 @@ The backend began from the official Jason Taylor CleanArchitecture v10.8.0 templ
 ## Local requirements
 
 - .NET 10 SDK. `global.json` requests 10.0.201 and rolls forward to a later .NET 10 feature SDK.
-- Node.js 20.19 or later and npm.
+- Node.js 22.13+ in the 22.x line, or 24+, and pnpm 12.23.0.
 - PostgreSQL 15 or later, with a local database created for this application.
 
 Use a local PostgreSQL login and password. Do not commit production credentials. The connection string in `appsettings.json` is a local sample only.
@@ -44,12 +44,12 @@ dotnet restore RiskCase.slnx
 dotnet run --project backend/RiskCase.Api/RiskCase.Api.csproj --launch-profile http
 ```
 
-The API applies checked-in EF Core migrations at startup in Development and seeds four demo accounts and four synthetic cases. It does not seed demo data in Production. Open the frontend in a second terminal:
+The API applies checked-in EF Core migrations at startup in Development and seeds four demo accounts and four synthetic cases. It does not seed demo data in Production. Open the [frontend](frontend/README.md) in a second terminal:
 
 ```powershell
 Set-Location frontend
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 Vite serves the UI at `http://localhost:5173` and proxies `/api`, `/openapi` and `/scalar` to `http://localhost:5250`. Set `RISKCASE_API_URL` to override the proxy target. The generated client uses same-origin requests and sends the authentication cookie and anti-forgery header.
@@ -111,20 +111,26 @@ To build the backend, generate OpenAPI and rebuild the typed client and frontend
 ```powershell
 dotnet build backend/RiskCase.Api/RiskCase.Api.csproj
 Set-Location frontend
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+dotnet build ../backend/RiskCase.Api/RiskCase.Api.csproj -c Release
+pnpm generate-api
+pnpm lint
+pnpm exec playwright install chromium
+pnpm test
+pnpm build
 ```
 
-`npm run build` runs NSwag before TypeScript checking and the production Vite build. The generated source is checked in at `frontend/src/generated/riskcase-api.ts` so API drift is visible in review.
+The backend build exports OpenAPI. `pnpm generate-api` runs NSwag against that document.
+`pnpm build` checks TypeScript and builds the Vite application. The generated source is checked in at `frontend/src/generated/riskcase-api.ts` so API drift is visible in review.
 
 Playwright uses a real PostgreSQL instance and launches the API plus Vite:
 
 ```powershell
 Set-Location test/e2e
-npm ci
-npx playwright install chromium
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
 $env:ConnectionStrings__RiskCaseDb = "Host=localhost;Port=5432;Database=riskcase_e2e;Username=postgres;Password=<local-password>"
-npm test
+pnpm test
 ```
 
 GitHub Actions runs backend/unit/integration checks, frontend/API-client generation checks, and the browser workflow against separate PostgreSQL service databases.

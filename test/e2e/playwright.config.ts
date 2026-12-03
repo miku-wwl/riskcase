@@ -18,7 +18,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
     ...devices["Desktop Chrome"],
   },
-  webServer: [
+  webServer: process.env.RISKCASE_EXTERNAL_E2E === "1" ? undefined : [
     {
       command: `dotnet run --configuration Release --no-build --no-launch-profile --project backend/RiskCase.Api/RiskCase.Api.csproj --urls ${apiUrl}`,
       cwd: "../..",
@@ -32,7 +32,7 @@ export default defineConfig({
       },
     },
     {
-      command: `npm --prefix frontend run dev -- --host 127.0.0.1 --port ${new URL(frontendUrl).port}`,
+      command: `pnpm --dir frontend dev --host 127.0.0.1 --port ${new URL(frontendUrl).port}`,
       cwd: "../..",
       url: frontendUrl,
       reuseExistingServer: false,
