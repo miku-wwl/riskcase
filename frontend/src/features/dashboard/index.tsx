@@ -123,9 +123,16 @@ export function Dashboard() {
       description: '已记录最终处置',
     },
   ]
-  const activity = [...(queue.data?.items ?? [])].sort(
-    (a, b) => b.lastModified.getTime() - a.lastModified.getTime()
-  )
+  const activity = [...(queue.data?.items ?? [])]
+    .sort((a, b) => b.lastModified.getTime() - a.lastModified.getTime())
+    .slice(0, 5)
+  const nameCounts = new Map<string, number>()
+  for (const item of activity) {
+    nameCounts.set(
+      item.customerName,
+      (nameCounts.get(item.customerName) ?? 0) + 1
+    )
+  }
   const failed = counts.some((query) => query.isError)
   const display = (value: number | undefined) =>
     value?.toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-NZ') ?? '—'
@@ -241,28 +248,44 @@ export function Dashboard() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {activity.slice(0, 5).map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <Link
-                          to='/cases/$caseId'
-                          params={{ caseId: item.id }}
-                          className='font-medium hover:underline'
-                        >
-                          {item.customerName}
-                        </Link>
-                        <p className='text-xs text-muted-foreground'>
-                          {formatDate(item.lastModified, locale)}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <div className='flex flex-wrap gap-1'>
-                          <SeverityBadge severity={item.alert.severity} />
-                          <StatusBadge status={item.status} />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {activity.map((item) => {
+                    const reference =
+                      (nameCounts.get(item.customerName) ?? 0) > 1
+                        ? `${item.alert.sourceSystem} · ${item.alert.externalAlertId}`
+                        : undefined
+                    return (
+                      <TableRow key={item.id}>
+                        <TableCell>
+                          <Link
+                            to='/cases/$caseId'
+                            params={{ caseId: item.id }}
+                            className='font-medium hover:underline'
+                            aria-label={
+                              reference
+                                ? `${item.customerName} · ${reference}`
+                                : undefined
+                            }
+                          >
+                            {item.customerName}
+                            {reference && (
+                              <span className='block text-xs break-all text-muted-foreground'>
+                                {reference}
+                              </span>
+                            )}
+                          </Link>
+                          <p className='text-xs text-muted-foreground'>
+                            {formatDate(item.lastModified, locale)}
+                          </p>
+                        </TableCell>
+                        <TableCell>
+                          <div className='flex flex-wrap gap-1'>
+                            <SeverityBadge severity={item.alert.severity} />
+                            <StatusBadge status={item.status} />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
                 </TableBody>
               </Table>
             )}

@@ -13,7 +13,10 @@ type AuthenticatedLayoutProps = {
   workspace: Workspace
 }
 
-export function AuthenticatedLayout({ children, workspace }: AuthenticatedLayoutProps) {
+export function AuthenticatedLayout({
+  children,
+  workspace,
+}: AuthenticatedLayoutProps) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
   return (
     <SearchProvider groups={workspace.groups}>

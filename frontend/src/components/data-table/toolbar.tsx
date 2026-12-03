@@ -39,7 +39,8 @@ export function DataTableToolbar<TData>({
       <div className='flex flex-1 flex-col-reverse items-start gap-y-2 sm:flex-row sm:items-center sm:space-x-2'>
         {searchKey ? (
           <Input
-            aria-label={searchLabel} placeholder={searchPlaceholder}
+            aria-label={searchLabel}
+            placeholder={searchPlaceholder}
             value={
               (table.getColumn(searchKey)?.getFilterValue() as string) ?? ''
             }
@@ -50,7 +51,8 @@ export function DataTableToolbar<TData>({
           />
         ) : (
           <Input
-            aria-label={searchLabel} placeholder={searchPlaceholder}
+            aria-label={searchLabel}
+            placeholder={searchPlaceholder}
             value={table.getState().globalFilter ?? ''}
             onChange={(event) => table.setGlobalFilter(event.target.value)}
             className='h-8 w-37.5 lg:w-62.5'
@@ -65,7 +67,8 @@ export function DataTableToolbar<TData>({
                 key={filter.columnId}
                 column={column}
                 title={filter.title}
-                options={filter.options} single={filter.single}
+                options={filter.options}
+                single={filter.single}
               />
             )
           })}

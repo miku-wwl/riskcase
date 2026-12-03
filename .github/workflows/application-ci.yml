@@ -2,7 +2,7 @@ name: application-ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release-candidate/**']
   pull_request:
     branches: [main]
 
@@ -62,10 +62,16 @@ jobs:
       - run: pnpm --dir frontend install --frozen-lockfile
       - run: pnpm --dir frontend generate-api
       - run: pnpm --dir frontend lint
+      - run: pnpm --dir frontend format:check
       - run: pnpm --dir frontend exec playwright install --with-deps chromium
       - run: pnpm --dir frontend test
       - run: pnpm --dir frontend build
-      - run: git diff --exit-code -- frontend/src/generated/riskcase-api.ts
+      - name: Verify ASP.NET production publish on Linux
+        run: |
+          dotnet publish backend/RiskCase.Api/RiskCase.Api.csproj --no-restore --configuration Release --output "$RUNNER_TEMP/riskcase-publish"
+          test -s "$RUNNER_TEMP/riskcase-publish/wwwroot/index.html"
+          test -d "$RUNNER_TEMP/riskcase-publish/wwwroot/assets"
+      - run: git diff --exit-code -- frontend/src/generated/riskcase-api.ts frontend/src/routeTree.gen.ts
 
   e2e:
     name: Analyst and supervisor browser workflow

@@ -37,7 +37,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <ThemeProvider storageKey='riskcase-theme'>
         <FontProvider>
           <DirectionProvider>
-            <LocaleProvider><RouterProvider router={router} /></LocaleProvider>
+            <LocaleProvider>
+              <RouterProvider router={router} />
+            </LocaleProvider>
           </DirectionProvider>
         </FontProvider>
       </ThemeProvider>

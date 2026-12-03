@@ -1,25 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
-import {
-  Background,
-  Controls,
-  Handle,
-  Position,
-  ReactFlow,
-  type Edge,
-  type Node,
-  type NodeProps,
-  type NodeTypes,
-  MarkerType,
-} from '@xyflow/react'
 import { toast } from 'sonner'
 import {
   Activity,
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
-  Banknote,
   BookOpenCheck,
   CircleHelp,
   Clock3,
@@ -30,8 +17,6 @@ import {
   MessageSquareText,
   Plus,
   RefreshCw,
-  ShieldAlert,
-  UserRound,
   UserRoundCheck,
   Waypoints,
 } from 'lucide-react'
@@ -46,10 +31,12 @@ import {
   RiskAssessmentLevel,
   RiskCaseStatus,
   RiskDisposition,
-  type GraphNodeView,
   type RiskCaseView,
   type SessionView,
 } from '@/generated/riskcase-api'
+import { CaseAudit } from './case-audit'
+import { CaseFacts, CaseSignals } from './case-evidence'
+import { RiskGraph } from './risk-graph'
 import { ApiFailure } from './api-failure'
 import { SeverityBadge, StatusBadge } from './case-labels'
 import { categoryLabels, dispositionLabels } from './case-copy'
@@ -76,19 +63,9 @@ import {
 } from '@/lib/api'
 import { caseKey, newestCase, confirmedCase } from '@/lib/case-state'
 import { ApiError } from '@/lib/api-error'
-import { formatDate, formatMoney } from './format'
+import { formatDate } from './format'
 import { useLocale } from '@/features/locale/locale-provider'
-import { useTheme } from '@/context/theme-provider'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import '@xyflow/react/dist/style.css'
 
 type MutationIntent = {
   operation: string
@@ -405,209 +382,9 @@ function CaseWorkspace({ id, session }: { id: string; session: SessionView }) {
               <TabsTrigger value='assessments'>{t('评估历史')}</TabsTrigger>
               <TabsTrigger value='audit'>{t('审计记录')}</TabsTrigger>
             </TabsList>
-            <TabsContent value='facts' className='space-y-4'>
-              <div className='grid gap-4 md:grid-cols-2'>
-                <Card>
-                  <CardHeader className='pb-3'>
-                    <CardTitle className='flex items-center gap-2 text-sm'>
-                      <UserRound className='size-4 text-muted-foreground' />
-                      {t('客户资料')}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className='grid grid-cols-2 gap-y-3 text-sm'>
-                      <Fact
-                        label={t('客户名称')}
-                        value={current.customer.displayName}
-                      />
-                      <Fact
-                        label={t('客户编号')}
-                        value={current.customer.customerNumber}
-                      />
-                      <Fact
-                        label={t('客户分层')}
-                        value={current.customer.segment}
-                      />
-                      <Fact
-                        label={t('国家 / 地区')}
-                        value={current.customer.countryCode}
-                      />
-                      <Fact
-                        label={t('风险层级')}
-                        value={current.customer.riskTier}
-                      />
-                      <Fact
-                        label={t('案件负责人')}
-                        value={
-                          current.assignedAnalystId
-                            ? t('已分配')
-                            : t('等待领取')
-                        }
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader className='pb-3'>
-                    <CardTitle className='flex items-center gap-2 text-sm'>
-                      <Banknote className='size-4 text-muted-foreground' />
-                      {t('关联账户')}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className='grid grid-cols-2 gap-y-3 text-sm'>
-                      <Fact
-                        label={t('账户号码')}
-                        value={current.account.maskedNumber}
-                      />
-                      <Fact
-                        label={t('账户类型')}
-                        value={current.account.accountType}
-                      />
-                      <Fact
-                        label={t('币种')}
-                        value={current.account.currency}
-                      />
-                      <Fact label={t('状态')} value={current.account.status} />
-                      <Fact
-                        label={t('开户日期')}
-                        value={formatDate(current.account.openedOn, locale)}
-                      />
-                      <Fact
-                        label={t('已记录交易')}
-                        value={t('{count} 笔', {
-                          count: current.transactions.length,
-                        })}
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-              <Card className='overflow-hidden'>
-                <CardHeader className='pb-3'>
-                  <div className='flex items-center justify-between'>
-                    <div>
-                      <CardTitle className='text-sm'>
-                        {t('关联交易记录')}
-                      </CardTitle>
-                      <p className='mt-1 text-xs text-muted-foreground'>
-                        {t('只读历史观察数据，不是账户余额或账本。')}
-                      </p>
-                    </div>
-                    <BadgeCheck className='size-4 text-muted-foreground' />
-                  </div>
-                </CardHeader>
-                {current.transactions.length === 0 ? (
-                  <CardContent className='text-sm text-muted-foreground'>
-                    {t('当前告警没有附带交易记录。')}
-                  </CardContent>
-                ) : (
-                  <Table
-                    className='min-w-[42rem]'
-                    aria-label={t('关联交易记录')}
-                  >
-                    <TableHeader className='bg-muted/40'>
-                      <TableRow>
-                        <TableHead className='px-5 py-2.5 font-medium'>
-                          {t('时间 / 引用')}
-                        </TableHead>
-                        <TableHead className='px-3 py-2.5 font-medium'>
-                          {t('方向')}
-                        </TableHead>
-                        <TableHead className='px-3 py-2.5 font-medium'>
-                          {t('金额')}
-                        </TableHead>
-                        <TableHead className='px-3 py-2.5 font-medium'>
-                          {t('交易对手')}
-                        </TableHead>
-                        <TableHead className='px-5 py-2.5 font-medium'>
-                          {t('账户 / 渠道')}
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {current.transactions.map((transaction) => (
-                        <TableRow key={transaction.id}>
-                          <TableCell className='px-5 py-3'>
-                            <div className='font-medium text-foreground'>
-                              {formatDate(transaction.occurredAt, locale)}
-                            </div>
-                            <div className='mt-1 font-mono text-[10px] text-muted-foreground'>
-                              {transaction.externalReference}
-                            </div>
-                          </TableCell>
-                          <TableCell className='px-3 py-3'>
-                            {transaction.direction === 'incoming'
-                              ? t('转入')
-                              : t('转出')}
-                          </TableCell>
-                          <TableCell className='px-3 py-3 font-medium tabular-nums'>
-                            {formatMoney(
-                              transaction.amount,
-                              transaction.currency,
-                              locale
-                            )}
-                          </TableCell>
-                          <TableCell className='px-3 py-3'>
-                            <div>{transaction.counterpartyLabel}</div>
-                            <div className='mt-1 text-[10px] text-muted-foreground'>
-                              {transaction.counterpartyReference}
-                            </div>
-                          </TableCell>
-                          <TableCell className='px-5 py-3'>
-                            <div>{transaction.accountMaskedNumber}</div>
-                            <div className='mt-1 text-muted-foreground'>
-                              {transaction.channel}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </Card>
-            </TabsContent>
+            <CaseFacts current={current} />
 
-            <TabsContent value='signals' className='space-y-3'>
-              <div className='rounded-md border bg-muted/55 p-4 text-xs leading-5 text-muted-foreground'>
-                {t(
-                  '来源系统提供这些可解释线索。分析员应核对涉及的交易与历史行为，并记录支持或反驳线索的证据。'
-                )}
-              </div>
-              {current.signals.map((signal) => (
-                <Card key={signal.code}>
-                  <CardContent className='flex gap-4 p-5'>
-                    <div className='mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground'>
-                      <ShieldAlert className='size-4' />
-                    </div>
-                    <div className='min-w-0 flex-1'>
-                      <div className='flex flex-wrap items-center gap-2'>
-                        <h3 className='text-sm font-semibold'>
-                          {signal.title}
-                        </h3>
-                        <SeverityBadge severity={signal.severity} />
-                      </div>
-                      <p className='mt-2 text-sm leading-6 text-muted-foreground'>
-                        {signal.explanation}
-                      </p>
-                      <div className='mt-3 flex flex-wrap items-center gap-1.5'>
-                        {signal.transactionReferences.map((reference) => (
-                          <span
-                            key={reference}
-                            className='rounded bg-muted px-2 py-1 font-mono text-[10px] text-muted-foreground'
-                          >
-                            {reference}
-                          </span>
-                        ))}
-                      </div>
-                      <div className='mt-3 font-mono text-[10px] tracking-wide text-muted-foreground'>
-                        {signal.code}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </TabsContent>
+            <CaseSignals current={current} />
 
             <TabsContent value='graph' className='space-y-4'>
               <Card className='overflow-hidden'>
@@ -807,96 +584,7 @@ function CaseWorkspace({ id, session }: { id: string; session: SessionView }) {
               )}
             </TabsContent>
 
-            <TabsContent value='audit' className='space-y-3'>
-              <Card>
-                <CardHeader className='pb-3'>
-                  <CardTitle className='text-sm'>
-                    {t('案件审计时间线')}
-                  </CardTitle>
-                  <p className='text-xs text-muted-foreground'>
-                    {t(
-                      '每个版本对应一次持久化业务变化；事件与案件更新在同一事务内写入。'
-                    )}
-                  </p>
-                </CardHeader>
-                <CardContent className='pt-0'>
-                  <ol className='space-y-0'>
-                    {[...current.auditHistory].reverse().map((event, index) => (
-                      <li
-                        key={`${event.version}-${event.operation}`}
-                        className='relative flex gap-4 pb-5 last:pb-0'
-                      >
-                        <div className='relative flex w-5 shrink-0 justify-center'>
-                          <span className='z-10 mt-1 size-2.5 rounded-full border-2 border-primary bg-card' />
-                          {index < current.auditHistory.length - 1 && (
-                            <span className='absolute top-4 h-full w-px bg-border' />
-                          )}
-                        </div>
-                        <div className='min-w-0 flex-1'>
-                          <div className='flex flex-wrap items-center justify-between gap-2'>
-                            <div className='font-medium'>
-                              {t(auditLabel(event.operation))}
-                            </div>
-                            <span className='font-mono text-[10px] text-muted-foreground'>
-                              {t('版本')} {event.version}
-                            </span>
-                          </div>
-                          <div className='mt-1 text-xs text-muted-foreground'>
-                            {formatDate(event.occurredAt, locale)} ·{' '}
-                            {event.actorId.startsWith('upstream:')
-                              ? event.actorId
-                              : t('操作人 {actor}', {
-                                  actor: event.actorId.slice(0, 8),
-                                })}
-                          </div>
-                          {event.operation === 'InvestigationResumed' && (
-                            <p
-                              className='mt-2 rounded-md border bg-muted/55 p-3 text-sm leading-6 whitespace-pre-wrap'
-                              data-testid='return-audit-reason'
-                            >
-                              {t(returnReason(event.detailsJson))}
-                            </p>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                </CardContent>
-              </Card>
-              {current.decisions.length > 0 && (
-                <Card>
-                  <CardHeader className='pb-3'>
-                    <CardTitle className='text-sm'>{t('最终处置')}</CardTitle>
-                  </CardHeader>
-                  <CardContent className='space-y-3'>
-                    {current.decisions.map((decision) => (
-                      <div
-                        key={decision.id}
-                        className='rounded-md border border-border bg-muted/60 p-4'
-                      >
-                        <div className='flex flex-wrap items-center justify-between gap-2'>
-                          <span className='font-semibold text-foreground'>
-                            {t(
-                              dispositionLabels[decision.disposition] ??
-                                decision.disposition
-                            )}
-                          </span>
-                          <span className='text-xs text-muted-foreground'>
-                            {formatDate(decision.decidedAt, locale)}
-                          </span>
-                        </div>
-                        <p className='mt-2 text-sm leading-6 text-foreground'>
-                          {decision.rationale}
-                        </p>
-                        <p className='mt-2 text-[11px] text-muted-foreground'>
-                          {t('独立复核 · 版本')} {decision.caseVersion}
-                        </p>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
+            <CaseAudit current={current} />
           </Tabs>
         </section>
 
@@ -1456,170 +1144,6 @@ function CaseWorkspace({ id, session }: { id: string; session: SessionView }) {
   )
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className='text-[11px] text-muted-foreground'>{label}</div>
-      <div className='mt-1 text-xs font-medium break-words'>{value}</div>
-    </div>
-  )
-}
-
-function RiskGraph({ caseView }: { caseView: RiskCaseView }) {
-  const { t } = useLocale()
-  const { resolvedTheme } = useTheme()
-  const [selected, setSelected] = useState<GraphNodeView | null>(null)
-  const nodes = useMemo<Node<GraphNodeView, 'riskNode'>[]>(() => {
-    const col: Record<string, number> = {
-      customer: 0,
-      account: 1,
-      transaction: 2,
-      counterparty: 3,
-    }
-    const rowCount: Record<string, number> = {}
-    return caseView.graphNodes.map((item) => {
-      const row = rowCount[item.type] ?? 0
-      rowCount[item.type] = row + 1
-      return {
-        id: item.id,
-        type: 'riskNode',
-        position: { x: (col[item.type] ?? 1) * 260 + 20, y: row * 125 + 24 },
-        data: item,
-        draggable: false,
-      }
-    })
-  }, [caseView.graphNodes])
-  const edges = useMemo<Edge[]>(
-    () =>
-      caseView.graphEdges.map((edge) => ({
-        id: edge.id,
-        source: edge.source,
-        target: edge.target,
-        label: edge.label,
-        type: 'smoothstep',
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          color: edge.rationale ? 'var(--chart-3)' : 'var(--muted-foreground)',
-        },
-        style: {
-          stroke: edge.rationale ? 'var(--chart-3)' : 'var(--muted-foreground)',
-          strokeWidth: edge.rationale ? 2 : 1.5,
-        },
-        labelStyle: { fill: 'var(--foreground)', fontSize: 10 },
-        labelBgStyle: { fill: 'var(--card)', fillOpacity: 0.88 },
-        title: edge.rationale ?? undefined,
-      })),
-    [caseView.graphEdges]
-  )
-  const nodeTypes = useMemo<NodeTypes>(() => ({ riskNode: RiskGraphNode }), [])
-  const maxRows = Math.max(
-    1,
-    ...Object.values(
-      nodes.reduce<Record<string, number>>((counts, node) => {
-        const kind = node.data.type
-        counts[kind] = (counts[kind] ?? 0) + 1
-        return counts
-      }, {})
-    )
-  )
-  return (
-    <>
-      <div className='h-[29rem] w-full border-y bg-muted/30'>
-        {nodes.length === 0 ? (
-          <div className='grid h-full place-items-center text-sm text-muted-foreground'>
-            {t('当前告警没有可展示的关系数据。')}
-          </div>
-        ) : (
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={nodeTypes}
-            colorMode={resolvedTheme}
-            onNodeClick={(_, node) => setSelected(node.data as GraphNodeView)}
-            nodesDraggable={false}
-            nodesConnectable={false}
-            elementsSelectable
-            fitView
-            fitViewOptions={{ padding: 0.18, maxZoom: 1.2 }}
-            minZoom={0.3}
-            maxZoom={1.5}
-            proOptions={{ hideAttribution: true }}
-          >
-            <Background color='var(--border)' gap={18} size={1} />
-            <Controls position='bottom-left' showInteractive={false} />
-          </ReactFlow>
-        )}
-        <div className='pointer-events-none sr-only'>
-          {t(
-            '图谱共 {nodes} 个实体节点和 {edges} 条关系，最多 {rows} 个同类实体。',
-            { nodes: nodes.length, edges: edges.length, rows: maxRows }
-          )}
-        </div>
-      </div>
-      {selected && (
-        <div className='space-y-1 px-6 py-3' aria-live='polite'>
-          <p className='text-sm font-semibold'>{selected.label}</p>
-          <p className='text-xs break-words text-muted-foreground'>
-            {selected.detail}
-          </p>
-        </div>
-      )}
-    </>
-  )
-}
-
-type RiskGraphNode = Node<GraphNodeView, 'riskNode'>
-function RiskGraphNode({ data }: NodeProps<RiskGraphNode>) {
-  const { t } = useLocale()
-  const typeName =
-    (
-      {
-        customer: t('客户'),
-        account: t('账户'),
-        transaction: t('交易'),
-        counterparty: t('交易对手'),
-      } as Record<string, string>
-    )[data.type] ?? data.type
-  return (
-    <div
-      className={`w-[188px] rounded-lg border bg-card p-3 shadow-md ${data.isAlertSubject ? 'border-ring ring-2 ring-ring/40' : 'border-border'}`}
-    >
-      <Handle
-        type='target'
-        position={Position.Left}
-        className='!size-2 !border-background !bg-muted-foreground'
-      />
-      <div className='mb-1 flex items-center justify-between'>
-        <span className='text-[9px] font-semibold tracking-[0.12em] text-primary uppercase'>
-          {typeName}
-        </span>
-        {data.isAlertSubject && (
-          <span className='rounded-full bg-muted px-1.5 py-0.5 text-[8px] font-semibold text-primary'>
-            {t('告警主体')}
-          </span>
-        )}
-      </div>
-      <div
-        className='truncate text-xs font-semibold text-foreground'
-        title={data.label}
-      >
-        {data.label}
-      </div>
-      <div
-        className='mt-1 line-clamp-2 text-[9px] leading-4 text-muted-foreground'
-        title={data.detail}
-      >
-        {data.detail}
-      </div>
-      <Handle
-        type='source'
-        position={Position.Right}
-        className='!size-2 !border-background !bg-muted-foreground'
-      />
-    </div>
-  )
-}
-
 function assessmentLabel(level: string) {
   return (
     (
@@ -1629,33 +1153,4 @@ function assessmentLabel(level: string) {
       >
     )[level] ?? level
   )
-}
-
-function auditLabel(operation: string) {
-  return (
-    (
-      {
-        AlertIngested: '上游告警已接收',
-        AnalystAssigned: '案件负责人已更新',
-        InvestigationStarted: '调查已开始',
-        NoteAdded: '调查笔记已保存',
-        RelationshipRecorded: '实体关系已记录',
-        AssessmentRecorded: '风险评估已保存',
-        ReviewRequested: '案件已提交复核',
-        InvestigationResumed: '案件已退回调查',
-        DispositionRecorded: '独立处置已记录',
-      } as Record<string, string>
-    )[operation] ?? operation
-  )
-}
-
-function returnReason(details: string) {
-  try {
-    const value = JSON.parse(details)
-    if (typeof value.Reason === 'string' && value.Reason.trim())
-      return value.Reason
-  } catch {
-    /* Older audit details may not carry a reason. */
-  }
-  return '历史退回记录未保存原因。'
 }

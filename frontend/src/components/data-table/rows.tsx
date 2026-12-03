@@ -1,9 +1,18 @@
 import { flexRender, type Table as TableModel } from '@tanstack/react-table'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@/components/ui/table'
 
-export function DataTableRows<TData>({ table, empty, label }: {
+export function DataTableRows<TData>({
+  table,
+  empty,
+  label,
+}: {
   table: TableModel<TData>
   empty: React.ReactNode
   label: string
@@ -16,20 +25,38 @@ export function DataTableRows<TData>({ table, empty, label }: {
             <TableRow key={group.id}>
               {group.headers.map((header) => (
                 <TableHead key={header.id} colSpan={header.colSpan}>
-                  {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(
+                        header.column.columnDef.header,
+                        header.getContext()
+                      )}
                 </TableHead>
               ))}
             </TableRow>
           ))}
         </TableHeader>
         <TableBody>
-          {table.getRowModel().rows.length ? table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
-              {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-              ))}
+          {table.getRowModel().rows.length ? (
+            table.getRowModel().rows.map((row) => (
+              <TableRow key={row.id}>
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell key={cell.id}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell
+                colSpan={table.getVisibleLeafColumns().length}
+                className='h-24 text-center text-muted-foreground'
+              >
+                {empty}
+              </TableCell>
             </TableRow>
-          )) : <TableRow><TableCell colSpan={table.getVisibleLeafColumns().length} className='h-24 text-center text-muted-foreground'>{empty}</TableCell></TableRow>}
+          )}
         </TableBody>
       </Table>
     </div>

@@ -19,12 +19,12 @@ async function change(page: Page, c: any, suffix: string, body?: object) {
   });
   expect(response.status(), await response.text()).toBe(200); return response.json();
 }
-async function createCase(page: Page) {
+async function createCase(page: Page, severity: "high" | "critical" = "high") {
   const queue = await (await page.request.get("/api/cases?pageSize=100")).json();
   const subject = await (await page.request.get(`/api/cases/${queue.items[0].id}`)).json();
   const response = await page.request.post("/api/ingestion/alerts", {
     headers: { "X-Alert-Ingestion-Key": "e2e-test-key", "Idempotency-Key": crypto.randomUUID() },
-    data: { externalAlertId: `BROWSER-${crypto.randomUUID()}`, sourceSystem: "Round2Browser", category: "transactionRisk", severity: "high", riskScore: 82,
+    data: { externalAlertId: `BROWSER-${crypto.randomUUID()}`, sourceSystem: "Round2Browser", category: "transactionRisk", severity, riskScore: 82,
       detectedAt: new Date().toISOString(), customerId: subject.customer.id, accountId: subject.account.id,
       signals: [{ code: "BROWSER", title: "合成风险线索", explanation: reason, severity: "high", transactionReferences: ["BROWSER-TX"] }],
       transactions: [{ externalReference: "BROWSER-TX", accountId: subject.account.id, direction: "outgoing", amount: 150, currency: subject.account.currency,
@@ -259,4 +259,20 @@ test("clearing a successful generation does not overwrite a cross-tab edit inter
   release.release(); await expect(page.getByText("调查笔记已保存", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "保存笔记" })).toBeDisabled();
   await page.reload(); await expect(page.getByLabel("调查笔记")).toHaveValue("并发标签页在检查之后保存的新意图");
+});
+
+
+test("recent activity identifies two cases for the same customer", async ({ page }) => {
+  await login(page);
+  const first = await createCase(page, "critical");
+  const second = await createCase(page, "critical");
+  expect(first.customer.displayName).toBe(second.customer.displayName);
+  await page.goto("/");
+  const activity = page.getByRole("table", { name: "最近更新" });
+  for (const riskCase of [first, second]) {
+    const link = activity.getByRole("link", { name: new RegExp(riskCase.alert.externalAlertId) });
+    await expect(link).toBeVisible();
+    await expect(link).toContainText(riskCase.customer.displayName);
+    await expect(link).toHaveAttribute("href", `/cases/${riskCase.id}`);
+  }
 });

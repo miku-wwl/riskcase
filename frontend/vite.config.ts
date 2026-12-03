@@ -6,10 +6,11 @@ import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import { playwright } from '@vitest/browser-playwright'
 
-const target = process.env.RISKCASE_API_URL
-  ?? process.env.services__webapi__https__0
-  ?? process.env.services__webapi__http__0
-  ?? 'http://localhost:5250'
+const target =
+  process.env.RISKCASE_API_URL ??
+  process.env.services__webapi__https__0 ??
+  process.env.services__webapi__http__0 ??
+  'http://localhost:5250'
 const api = { target, secure: false, changeOrigin: true }
 const proxy = { '/api': api, '/openapi': api, '/scalar': api }
 
@@ -26,7 +27,18 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     silent: 'passed-only',
     unstubEnvs: true,
-    browser: { enabled: true, provider: playwright(), instances: [{ browser: 'chromium' }] },
-    coverage: { exclude: ['src/components/ui/**', 'src/routeTree.gen.ts', 'src/test-utils/**', 'src/routes/**'] },
+    browser: {
+      enabled: true,
+      provider: playwright(),
+      instances: [{ browser: 'chromium' }],
+    },
+    coverage: {
+      exclude: [
+        'src/components/ui/**',
+        'src/routeTree.gen.ts',
+        'src/test-utils/**',
+        'src/routes/**',
+      ],
+    },
   },
 })
