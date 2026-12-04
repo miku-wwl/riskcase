@@ -28,7 +28,7 @@ test/e2e/                        Playwright analyst and supervisor workflows
 manual/                           Editable technical chapters, figures and publication tooling
 ```
 
-The backend began from the official Jason Taylor CleanArchitecture v10.8.0 template. The source tag, exact upstream commit and retained template license are recorded in [the bootstrap provenance](manual/reference/CleanArchitecture-v10.8.0-provenance.md). The application dependency direction follows Domain → Application → Infrastructure/API at composition time; Domain itself has no infrastructure dependency.
+The backend began from the official Jason Taylor CleanArchitecture v10.8.0 template. The source tag, exact upstream commit and retained template license are recorded in [the bootstrap provenance](https://github.com/miku-wwl/riskcase/blob/70b848e79fda3dc78009148719f9bfc9a0310949/manual/reference/CleanArchitecture-v10.8.0-provenance.md). The application dependency direction follows Domain → Application → Infrastructure/API at composition time; Domain itself has no infrastructure dependency.
 
 ## Local requirements
 
@@ -144,20 +144,12 @@ GitHub Actions runs backend/unit/integration checks, frontend/API-client generat
 - API access depends on explicit role policies. Hidden buttons are not authorization controls.
 - A production deployment still needs environment-specific secrets, TLS termination, user provisioning and an operational privacy/security review.
 
-## Textbook
+## Learning materials
 
-The current Chinese-language textbook is the [93-page Round 4 Illustrated Edition](manual/dist/RiskCase-Financial-Risk-Management-Engineering-Textbook.pdf). The [publication guide](manual/README.md) identifies its engineering baseline, pinned build checkout and editable sources. The [independent publication review](manual/reference/final-independent-publication-review.md) records the checksums and page review. Capture provenance and historical screenshots are indexed in the [figure guide](manual/figures/README.md).
+- [Round 4 Illustrated Textbook, 93 pages](manual/dist/RiskCase-Financial-Risk-Management-Engineering-Textbook.pdf).
+- [127-page Round 3 textbook](https://github.com/miku-wwl/riskcase/blob/2177004a39a534ee1796b8391a590763cce62fc2/manual/dist/RiskCase-Financial-Risk-Management-Engineering-Textbook.pdf).
+- [Historical archive](docs/HISTORICAL_ARCHIVE.md) for the frozen publication sources, real captures and Round 2–3 engineering evidence.
 
-## Round 2 engineering hardening
+## License
 
-The review basis is frozen during supervisor review. Assessments are immutable, attributed records; submissions and final dispositions reference a particular assessment. Any historical assessor on a case is ineligible for its final review. New notes, links, reassignment and return invalidate the current assessment and require reassessment.
-
-The API validates assignee eligibility, loads persisted relationships, checks current Identity roles before idempotency replay, and rejects conflicting command-key reuse. The client preserves editing generations, rejects cache version regression, and can recover an uncertain committed write after reload using its original request and key.
-
-See [the remediation matrix, migration semantics and verification report](docs/round-2/ENGINEERING-HANDOFF.md). The schema upgrade preserves known legacy snapshots with unknown authors and returns unverifiable in-flight reviews for reassessment; it does not invent lost historical information. Escalation/monitoring/AML dispositions complete this application's record, while downstream actions remain outside its scope.
-
-## Round 3 integrity and performance
-
-Round 3 recovers known legacy assessment authors from immutable audit provenance, preserves consistent case/audit snapshots across split queries, and requires attributable review-return feedback. Unknown historical identities explicitly block finalization. Existing Round 1/2 migrations are preserved; `LegacyAssessorProvenance` adds the forward upgrade.
-
-The verified local suite has 47 domain, 13 application, 55 real PostgreSQL integration and 15 browser tests (130 functional passes). An explicit PostgreSQL benchmark is run separately; ordinary CI checks complete collections and constant query count without hardware timing gates. See the [Round 3 handoff](docs/round-3/ENGINEERING-HANDOFF.md), [actual performance comparison](docs/round-3/performance/README.md), and [historical 127-page Round 3 textbook](https://github.com/miku-wwl/riskcase/blob/2177004a39a534ee1796b8391a590763cce62fc2/manual/dist/RiskCase-Financial-Risk-Management-Engineering-Textbook.pdf). The textbook's [publication QA](manual/reference/round3-publication-qa.md) records the final checksum and page coverage.
+[Apache 2.0](LICENSE).
