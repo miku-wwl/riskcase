@@ -1,10 +1,17 @@
 # RiskCase 技术教材
 
-当前为 Round 4 图解精修版：93 页 A4、24 章，固定工程基准为 `2177004a39a534ee1796b8391a590763cce62fc2`。应用、测试、迁移与 CI 未修改。正文保存在 `chapters/`；27 张实际引用的可编辑 SVG 由 `tools/build_figures.py` 按基础、Round 2、Round 3、Round 4 顺序生成，本轮重画其中 19 张。
+当前为 Round 4 图解精修版：93 页 A4、24 章，固定工程基准为 `2177004a39a534ee1796b8391a590763cce62fc2`。该出版提交保留了固定工程基准的应用、测试、迁移与 CI。正文保存在 `chapters/`；27 张实际引用的可编辑 SVG 由 `tools/build_figures.py` 按基础、Round 2、Round 3、Round 4 顺序生成，本轮重画其中 19 张。
 
 书中 9 张真实界面局部来自 `figures/round4/`，12 组捕获及全屏原图均保留。`capture-manifest.json` 记录真实运行时间、URL、版本和哈希。历史 `riskcase-*.png` 截图仍保留，但不是本版截图来源。
 
 ## 构建
+
+在 [Round 4 出版提交 `230dcf1d41db41aaaa01f5f169f4b4640d37e432`](https://github.com/miku-wwl/riskcase/tree/230dcf1d41db41aaaa01f5f169f4b4640d37e432) 的独立检出中重建。构建器从工作树读取前端源码并与固定工程基准核对。后续 Shadcn Admin 界面采用了其他路径。独立检出可以使用原版源码节选，也可以将新生成的 PDF 与正式出版物比较。
+
+```powershell
+git worktree add --detach ../riskcase-round4-publication 230dcf1d41db41aaaa01f5f169f4b4640d37e432
+Set-Location ../riskcase-round4-publication
+```
 
 需要 Python 3.11+、ReportLab、CairoSVG、Pillow、pypdf、Microsoft YaHei / Consolas 字体和 Poppler 的 `pdftoppm` / `pdfinfo`。结构及图形检查另用 pdfplumber；高分辨率复核可用 PyMuPDF。
 

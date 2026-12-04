@@ -146,7 +146,7 @@ GitHub Actions runs backend/unit/integration checks, frontend/API-client generat
 
 ## Textbook
 
-The editable Chinese-language textbook, original vector figures, source map and reproducible publication scripts live under [`manual/`](manual/). The final illustrated edition is published at `manual/dist/RiskCase-Financial-Risk-Management-Engineering-Textbook.pdf`.
+The current Chinese-language textbook is the [93-page Round 4 Illustrated Edition](manual/dist/RiskCase-Financial-Risk-Management-Engineering-Textbook.pdf). The [publication guide](manual/README.md) identifies its engineering baseline, pinned build checkout and editable sources. The [independent publication review](manual/reference/final-independent-publication-review.md) records the checksums and page review. Capture provenance and historical screenshots are indexed in the [figure guide](manual/figures/README.md).
 
 ## Round 2 engineering hardening
 
@@ -160,4 +160,4 @@ See [the remediation matrix, migration semantics and verification report](docs/r
 
 Round 3 recovers known legacy assessment authors from immutable audit provenance, preserves consistent case/audit snapshots across split queries, and requires attributable review-return feedback. Unknown historical identities explicitly block finalization. Existing Round 1/2 migrations are preserved; `LegacyAssessorProvenance` adds the forward upgrade.
 
-The verified local suite has 47 domain, 13 application, 55 real PostgreSQL integration and 15 browser tests (130 functional passes). An explicit PostgreSQL benchmark is run separately; ordinary CI checks complete collections and constant query count without hardware timing gates. See the [Round 3 handoff](docs/round-3/ENGINEERING-HANDOFF.md), [actual performance comparison](docs/round-3/performance/README.md), and [127-page illustrated textbook](manual/dist/RiskCase-Financial-Risk-Management-Engineering-Textbook.pdf). The textbook's [publication QA](manual/reference/round3-publication-qa.md) records the final checksum and page coverage.
+The verified local suite has 47 domain, 13 application, 55 real PostgreSQL integration and 15 browser tests (130 functional passes). An explicit PostgreSQL benchmark is run separately; ordinary CI checks complete collections and constant query count without hardware timing gates. See the [Round 3 handoff](docs/round-3/ENGINEERING-HANDOFF.md), [actual performance comparison](docs/round-3/performance/README.md), and [historical 127-page Round 3 textbook](https://github.com/miku-wwl/riskcase/blob/2177004a39a534ee1796b8391a590763cce62fc2/manual/dist/RiskCase-Financial-Risk-Management-Engineering-Textbook.pdf). The textbook's [publication QA](manual/reference/round3-publication-qa.md) records the final checksum and page coverage.
